@@ -33,7 +33,7 @@
 # Pinned to BUILDPLATFORM: the output is JavaScript, which is the same bytes
 # whatever the target architecture, so there is no reason to run this under
 # emulation when building an arm64 image on an amd64 host (or the reverse).
-FROM --platform=$BUILDPLATFORM node:24.22.1-trixie-slim@sha256:43b9ba1142b8dcf33fa8f922ca1be85714adc444e0586c7cf7726daaeabc1bea AS web
+FROM --platform=$BUILDPLATFORM node:24.24.0-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS web
 
 WORKDIR /src/web
 
@@ -59,7 +59,7 @@ RUN npm run build
 # target the other architecture too. Compiling natively for the host and
 # cross-compiling for the other architecture take about the same time; only the
 # runtime stage's `apt-get` runs emulated, and apt survives QEMU fine.
-FROM --platform=$BUILDPLATFORM golang:1.26-trixie@sha256:909771fef53e3dcb0950255f0c9a8b4728c3b841e61509c7b29b098de7ee02d4 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS build
 
 # Set by BuildKit, always, no default needed.
 ARG BUILDARCH
@@ -133,7 +133,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=locked \
     go build -trimpath -ldflags "$ldflags" -o /out/blctl ./cmd/blctl
 
 # ─── Stage 3 · runtime ────────────────────────────────────────────────────────
-FROM debian:trixie-slim@sha256:62bd423aeee912639ca8ee681c2b762cb3e25137e0a92b20be455898a9f034ad AS runtime
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runtime
 
 # chromium + chromium-sandbox: M6 renders PDFs by driving headless Chromium, and
 #   discovering that at the end of M6 would be a packaging problem found too
