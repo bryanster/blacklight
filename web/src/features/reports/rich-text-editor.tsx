@@ -80,7 +80,6 @@ export function RichTextEditor({
   })
 
   const setLink = useCallback(() => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/prefer-nullish-coalescing, @typescript-eslint/no-unnecessary-condition */
     if (!editor) return
     const previousUrl = editor.getAttributes('link').href

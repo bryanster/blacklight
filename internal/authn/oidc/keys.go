@@ -115,7 +115,7 @@ func newKeySet(jwksURL string, client *http.Client, interval time.Duration, now 
 // what checks the claims, and this only checks the signature. It is exported to
 // that package through the KeySet interface and to nothing else.
 func (k *keySet) VerifySignature(ctx context.Context, token string) ([]byte, error) {
-	signed, err := jose.ParseSigned(token, signingAlgorithms)
+	signed, err := jose.ParseSignedCompact(token, signingAlgorithms)
 	if err != nil {
 		return nil, fmt.Errorf("oidc: the ID token is not a JWT signed with a supported algorithm: %w", err)
 	}
