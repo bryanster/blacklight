@@ -3,7 +3,7 @@
 
 location         = "northeurope"
 name             = "blacklight"
-image_tag        = "v1.0.4"
+image_tag        = "v1.0.5"
 container_cpu    = 1
 container_memory = "2Gi"
 

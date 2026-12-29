@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.5] — 2026-12-29
+
+### Added
+
+- **Container image vulnerability scanning and weekly base-image updates.** CI
+  now scans every PR's built image with Trivy, a scheduled workflow scans
+  `:latest` weekly, and Dependabot tracks the digest-pinned `node`, `golang`,
+  and `debian` base images in `deploy/Dockerfile`.
+- **Release pin guard.** `TestDeployPinsMatchLatestRelease` verifies that the
+  Deploy to Azure ARM template, Terraform example, and `README.md` status line
+  stay in sync with the newest `CHANGELOG.md` release.
+
+### Changed
+
+- **Dependencies refreshed across Go, Web, E2E, Terraform, GitHub Actions, and
+  Docker base images.**
+  - **Go:** `duckdb-go` `v2.20001.0`, `oapi-codegen/v2` `v2.9.0` and `runtime`
+    `v1.9.1` (with `internal/httpapi/gen/server.gen.go` and `sdk/go/client.gen.go`
+    regenerated and `sdk/go` bumped to `runtime` `v1.9.1` / Go `1.26.0`),
+    `kin-openapi` `v0.153.0`, `go-jose` `v4.1.9`, `go-oidc` `v3.21.0`,
+    `chromedp` `v0.24.0`, `klauspost/compress` `v1.20.2`, and `golang.org/x/crypto`
+    `v0.59.0`. Switched OIDC ID token verification from deprecated
+    `jose.ParseSigned` to `jose.ParseSignedCompact`.
+  - **Web and E2E:** Production and development npm dependency refreshes,
+    including `lucide-react` `1.95.0` and `sonner` `2.0.8` (with test cleanup
+    clearing Sonner's active toast singleton between runs), plus Playwright E2E
+    updates. Zero open Dependabot security alerts.
+  - **Tooling and deployment:** Refreshed digest-pinned `node:24.24.0-trixie-slim`,
+    `golang:1.27-trixie`, and `debian:trixie-slim` base images in
+    `deploy/Dockerfile`, bumped the Terraform Azure example to
+    `hashicorp/azurerm` `5.11.0`, and updated pinned GitHub Actions.
+
+### Fixed
+
+- **DuckDB write connections can no longer poison the shared read pool after an
+  aborted transaction.** `store.DB.Write` now discards the checked-out
+  connection (`driver.ErrBadConn`) when `tx.Commit()` or `tx.Rollback()` fails
+  or when the caller's context is cancelled mid-transaction, preventing later
+  reads from failing with `TransactionContext Error: Current transaction is
+  aborted`.
+
 ## [1.0.4] — 2026-10-24
 
 ### Security
@@ -453,6 +494,7 @@ older binary.
 - **Static asset directory.** The binary is the whole application; nothing is
   served from disk.
 
+[1.0.5]: https://github.com/bryanster/blacklight/releases/tag/v1.0.5
 [1.0.4]: https://github.com/bryanster/blacklight/releases/tag/v1.0.4
 [1.0.3]: https://github.com/bryanster/blacklight/releases/tag/v1.0.3
 [1.0.2]: https://github.com/bryanster/blacklight/releases/tag/v1.0.2
