@@ -11,14 +11,12 @@
 // document it was generated from.
 module github.com/bryanster/blacklight/sdk/go
 
-// One minor behind the repository's own go directive on purpose: an SDK that
-// demanded the newest toolchain would be unusable by a caller who is one release
-// behind, for no feature this client uses.
-go 1.24.0
+// Matches oapi-codegen/runtime v1.9.1's minimum Go version.
+go 1.26.0
 
 require (
 	github.com/oapi-codegen/nullable v1.2.0
-	github.com/oapi-codegen/runtime v1.7.0
+	github.com/oapi-codegen/runtime v1.9.1
 	go.yaml.in/yaml/v3 v3.0.5
 )
 

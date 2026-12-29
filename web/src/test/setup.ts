@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 
 import { act, cleanup } from '@testing-library/react'
+import { toast } from 'sonner'
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest'
 
 import { DARK_QUERY } from '@/app/theme/theme'
@@ -118,6 +119,10 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  // Sonner keeps active toasts in a module-level singleton and (since 2.0.8)
+  // replays them whenever a new <Toaster /> mounts. Clear them after unmount
+  // so toasts from one test never bleed into the next.
+  toast.dismiss()
   server.resetHandlers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
