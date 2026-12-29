@@ -144,6 +144,12 @@ func (db *DB) Write(ctx context.Context, fn func(tx *sql.Tx) error) error {
 
 	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
+		// If ctx was cancelled mid-BEGIN, DuckDB may have opened or aborted a
+		// transaction on conn without returning driver.ErrBadConn. Discard it
+		// rather than returning a poisoned connection to the shared read pool.
+		if ctx.Err() != nil {
+			discardConn(conn)
+		}
 		return fmt.Errorf("store: begin write transaction: %w", err)
 	}
 
@@ -162,10 +168,10 @@ func (db *DB) Write(ctx context.Context, fn func(tx *sql.Tx) error) error {
 			return
 		}
 		if err := rollback(tx); err != nil {
+			discardConn(conn)
 			// There is nowhere to return this to, and it is not worth a second
 			// panic on top of the first. It is also not a silent failure:
-			// database/sql discards a connection whose rollback failed, so the
-			// next write reports the broken connection for itself.
+			// discarding the connection prevents it from poisoning the pool.
 			slog.Error("rollback after a panicking write failed",
 				"error", err, "database", db.path)
 		}
@@ -173,18 +179,34 @@ func (db *DB) Write(ctx context.Context, fn func(tx *sql.Tx) error) error {
 
 	if err := fn(tx); err != nil {
 		done = true
-		if rbErr := rollback(tx); rbErr != nil {
-			return errors.Join(err, fmt.Errorf("store: rollback: %w", rbErr))
-		}
+		rbErr := rollback(tx)
 		// Drop pending fan-out events: the rows they describe rolled back (M4-002).
 		if q := PostCommitFanout.Load(); q != nil {
 			q.Clear()
+		}
+		if rbErr != nil {
+			discardConn(conn)
+			return errors.Join(err, fmt.Errorf("store: rollback: %w", rbErr))
+		}
+		// When ctx was cancelled while tx was active, duckdb-go's interrupter
+		// can race with database/sql's rollback and leave the DuckDB session
+		// with an aborted transaction. Discard the connection so subsequent
+		// readers never inherit an aborted transaction from the pool.
+		if ctx.Err() != nil {
+			discardConn(conn)
 		}
 		return err
 	}
 
 	done = true
 	if err := tx.Commit(); err != nil {
+		// duckdb-go clears tx state before running COMMIT TRANSACTION and does
+		// not roll back or return driver.ErrBadConn if COMMIT fails, leaving
+		// the session in an aborted transaction. Discard conn from the pool.
+		discardConn(conn)
+		if q := PostCommitFanout.Load(); q != nil {
+			q.Clear()
+		}
 		return fmt.Errorf("store: commit write transaction: %w", err)
 	}
 	// Post-commit hooks: activity → SSE fan-out (M4-002) and future
@@ -283,6 +305,17 @@ func rollback(tx *sql.Tx) error {
 		return err
 	}
 	return nil
+}
+
+// discardConn closes conn's underlying driver connection rather than returning
+// it to the pool. Used when a write transaction failed to commit or was
+// interrupted by context cancellation so a session with an aborted DuckDB
+// transaction can never be handed out to a later reader.
+func discardConn(conn *sql.Conn) {
+	if err := conn.Raw(func(any) error { return driver.ErrBadConn }); err != nil &&
+		!errors.Is(err, driver.ErrBadConn) && !errors.Is(err, sql.ErrConnDone) {
+		slog.Error("discarding write connection failed", "error", err)
+	}
 }
 
 // initConn applies connSettings to a newly opened connection. A connection that

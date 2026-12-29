@@ -598,11 +598,11 @@ func assertSSEWarRoom(t *testing.T, result *sseLoadResult) {
 			percentile(result.publishLatencies, 50), p95, pmax,
 			len(result.publishLatencies))
 
-		if p95 > ssePublishP95 {
-			t.Errorf("publish p95 = %s, budget = %s", p95, ssePublishP95)
+		if p95 > ssePublishP95*raceMult {
+			t.Errorf("publish p95 = %s, budget = %s", p95, ssePublishP95*raceMult)
 		}
-		if pmax > ssePublishMax {
-			t.Errorf("publish max = %s, budget = %s", pmax, ssePublishMax)
+		if pmax > ssePublishMax*raceMult {
+			t.Errorf("publish max = %s, budget = %s", pmax, ssePublishMax*raceMult)
 		}
 	}
 

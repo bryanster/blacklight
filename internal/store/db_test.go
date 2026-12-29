@@ -366,6 +366,38 @@ func TestWriteRejectsAnAlreadyCancelledContext(t *testing.T) {
 	}
 }
 
+// A write whose context is cancelled mid-transaction must never leave a
+// connection with an aborted DuckDB transaction in the shared read pool.
+func TestWriteCancelledMidTransactionDoesNotPoisonReadPool(t *testing.T) {
+	t.Parallel()
+
+	db := storetest.New(t)
+	ctx := t.Context()
+	createEntries(t, db)
+	insertEntry(t, db, 1)
+
+	for range 20 {
+		wctx, cancel := context.WithCancel(ctx)
+		err := db.Write(wctx, func(tx *sql.Tx) error {
+			if _, err := tx.ExecContext(wctx, "INSERT INTO entries VALUES (2)"); err != nil {
+				return err
+			}
+			cancel()
+			return wctx.Err()
+		})
+		cancel()
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("Write() = %v, want context.Canceled", err)
+		}
+
+		// Every subsequent read must succeed without seeing
+		// "TransactionContext Error: Current transaction is aborted".
+		if got := countEntries(t, db); got != 1 {
+			t.Fatalf("after mid-tx cancellation: %d rows, want 1", got)
+		}
+	}
+}
+
 func TestReadsAreNotBlockedByAnInFlightWrite(t *testing.T) {
 	t.Parallel()
 
