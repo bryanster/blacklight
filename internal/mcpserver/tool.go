@@ -35,6 +35,9 @@ type tool struct {
 	// scope is the service-token scope the operation's rule requires, and is
 	// empty for an operation that requires only a caller.
 	scope authz.TokenScope
+	// engagementScoped is whether it acts on something an engagement owns, which
+	// is all a token bound to an engagement can reach.
+	engagementScoped bool
 
 	method string
 	path   string // The document's template, under the base path.
@@ -80,6 +83,7 @@ func buildTools(doc *openapi3.T, basePath string, exposed map[string]effect) (ma
 		built.method = requirement.Method
 		built.path = basePath + requirement.Path
 		built.scope = scopes[requirement.Action]
+		built.engagementScoped = requirement.Resource.Type.EngagementScoped()
 		tools[id] = built
 	}
 	return tools, nil
@@ -221,8 +225,11 @@ func (t *tool) request(ctx context.Context, raw json.RawMessage) (*http.Request,
 		}
 	}
 	if len(arguments) > 0 {
-		return nil, fmt.Errorf("unknown argument(s): %s; request body fields go inside %q",
-			strings.Join(slices.Sorted(maps.Keys(arguments)), ", "), bodyArgument)
+		unknown := strings.Join(slices.Sorted(maps.Keys(arguments)), ", ")
+		if t.takesBody {
+			return nil, fmt.Errorf("unknown argument(s): %s; request body fields go inside %q", unknown, bodyArgument)
+		}
+		return nil, fmt.Errorf("unknown argument(s): %s", unknown)
 	}
 
 	target := url.URL{Path: path, RawQuery: query.Encode()}

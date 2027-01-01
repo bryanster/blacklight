@@ -41,7 +41,8 @@ flow, so a client that can only sign in through OAuth cannot connect.
 
 ## What the assistant can do
 
-The client lists the tools the token's scopes allow. They are named by `operationId`; path and query
+The client lists the tools the token's scopes allow; a token bound to one engagement is not offered
+the content library or `createEngagement`, which it cannot reach. They are named by `operationId`; path and query
 parameters are arguments, and a request body goes in the `body` argument.
 
 | Scope | Tools cover |
@@ -86,5 +87,5 @@ became.
 | `401` on connect | The token is missing, expired or revoked, or its owner is disabled |
 | `405` on `GET /mcp` | Expected: the server is stateless and has no stream to offer |
 | `429` | Repeated bad tokens from this address; see [`docs/http.md`](http.md) |
-| A tool is missing from the list | The token lacks its scope, or it is withheld (above) |
+| A tool is missing from the list | The token lacks its scope or is bound to an engagement, or the tool is withheld (above) |
 | A tool answers `not_found` for something real | The owner is not a member of that engagement, the token is bound to another, or the step is unrevealed |

@@ -154,6 +154,16 @@ func TestAnArgumentCannotNameAnotherOperation(t *testing.T) {
 	}
 }
 
+// TestABodylessToolDoesNotAskForABody: the hint would send the model round again
+// with the argument that was just refused.
+func TestABodylessToolDoesNotAskForABody(t *testing.T) {
+	t.Parallel()
+	_, err := realTools(t)["listEngagements"].request(t.Context(), json.RawMessage(`{"body":{}}`))
+	if err == nil || err.Error() != "unknown argument(s): body" {
+		t.Errorf("got %v", err)
+	}
+}
+
 func TestBadArgumentsAreExplained(t *testing.T) {
 	t.Parallel()
 	tools := realTools(t)
@@ -161,7 +171,7 @@ func TestBadArgumentsAreExplained(t *testing.T) {
 	for name, test := range map[string]struct{ tool, arguments, want string }{
 		"missing parameter": {"getEngagement", `{}`, "engagementId is required"},
 		"missing body":      {"createEngagement", `{}`, "body is required"},
-		"field beside body": {"createEngagement", `{"body":{},"name":"x"}`, "unknown argument(s): name"},
+		"field beside body": {"createEngagement", `{"body":{},"name":"x"}`, `unknown argument(s): name; request body fields go inside "body"`},
 		"not one value":     {"listEngagements", `{"status":["active"]}`, "want a single value"},
 		"not an object":     {"listEngagements", `[]`, "not a JSON object"},
 	} {

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -168,6 +169,48 @@ func TestMCPScopesBoundBothTheListAndTheCall(t *testing.T) {
 	}
 }
 
+func TestMCPOffersABoundTokenOnlyWhatABoundTokenCanDo(t *testing.T) {
+	t.Parallel()
+	server := newAuthServer(t)
+	server.seedUser(t)
+	const id = "0192f1a0-0000-7000-8000-00000000e0ac"
+	seedEngagementOnly(t, server.db, id)
+
+	body, err := json.Marshal(map[string]any{
+		"name": "bound", "engagementId": id, "scopes": []string{"engagements:write", "content:read"},
+		"expiresAt": time.Now().Add(time.Hour).UTC().Format(time.RFC3339),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorder := server.post(tokensPath, string(body), server.signIn(t))
+	if recorder.Code != http.StatusCreated {
+		t.Fatalf("creating the token = %d: %s", recorder.Code, recorder.Body)
+	}
+	session := server.mcpClient(t, decodeJSON[gen.CreatedServiceToken](t, recorder).Token)
+
+	names := toolNames(t, session)
+	for _, name := range []string{"createScenario", "createFinding", "getCurrentUser"} {
+		if !names[name] {
+			t.Errorf("a bound token is not offered %s", name)
+		}
+	}
+	for _, name := range []string{"createEngagement", "listContentTechniques"} {
+		if names[name] {
+			t.Errorf("a bound token is offered %s", name)
+		}
+	}
+	// What was offered works, and what was withheld really is refused.
+	if text, failed := callTool(t, session, "createScenario", map[string]any{
+		"engagementId": id, "body": map[string]any{"name": "x"},
+	}); failed {
+		t.Errorf("createScenario: %s", text)
+	}
+	if text, failed := callTool(t, session, "listContentTechniques", nil); !failed {
+		t.Errorf("listContentTechniques was allowed: %s", text)
+	}
+}
+
 // TestMCPHidesAnEngagementFromANonMember: the concealing 404, not a 403.
 func TestMCPHidesAnEngagementFromANonMember(t *testing.T) {
 	t.Parallel()
@@ -218,11 +261,15 @@ func TestMCPToolCallsAreLoggedAsTheirOperation(t *testing.T) {
 		t.Fatalf("tools/call = %d: %s", recorder.Code, recorder.Body)
 	}
 
-	paths := map[string]bool{}
+	paths, lines := map[string]bool{}, 0
 	for _, line := range strings.Split(strings.TrimSpace(server.logs.String()), "\n") {
 		var entry map[string]any
 		if err := json.Unmarshal([]byte(line), &entry); err != nil {
 			t.Fatalf("log line %q: %v", line, err)
+		}
+		if message, ok := entry["msg"].(string); ok &&
+			(strings.HasPrefix(message, "server ") || strings.HasPrefix(message, "session ")) {
+			t.Errorf("the SDK's session narration is in the log: %s", line)
 		}
 		if entry["msg"] == "request" && entry["request_id"] == "pairs-the-lines" {
 			if entry["client_ip"] != "203.0.113.9" {
@@ -233,10 +280,11 @@ func TestMCPToolCallsAreLoggedAsTheirOperation(t *testing.T) {
 				t.Fatalf("path = %v", entry["path"])
 			}
 			paths[path] = true
+			lines++
 		}
 	}
-	if !paths[MCPPath] || !paths[BasePath+"/engagements"] {
-		t.Errorf("logged %v, want both the message and the operation", paths)
+	if lines != 2 || !paths[MCPPath] || !paths[BasePath+"/engagements"] {
+		t.Errorf("logged %d request lines for %v, want one each for the message and the operation", lines, paths)
 	}
 	if strings.Contains(server.logs.String(), created.Token) {
 		t.Error("the token is in the log")
@@ -253,14 +301,17 @@ func TestAnMCPClientNeverGetsTheSPA(t *testing.T) {
 	server.seedUser(t)
 	created := server.createToken(t, server.signIn(t), authz.TokenScopeEngagementsRead)
 
-	if got := get(server.handler, "/.well-known/oauth-protected-resource").Code; got != http.StatusNotFound {
-		t.Errorf("GET /.well-known/oauth-protected-resource = %d, want 404", got)
-	}
-	if got := get(server.handler, MCPPath).Code; got != http.StatusUnauthorized {
-		t.Errorf("GET /mcp without a token = %d, want 401", got)
-	}
-	if got := server.withToken(http.MethodGet, MCPPath, created.Token).Code; got != http.StatusMethodNotAllowed {
-		t.Errorf("GET /mcp = %d, want 405", got)
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		const metadata = "/.well-known/oauth-protected-resource"
+		if got := do(server.handler, httptest.NewRequest(method, metadata, nil)).Code; got != http.StatusNotFound {
+			t.Errorf("%s %s = %d, want 404", method, metadata, got)
+		}
+		if got := do(server.handler, httptest.NewRequest(method, MCPPath, nil)).Code; got != http.StatusUnauthorized {
+			t.Errorf("%s /mcp without a token = %d, want 401", method, got)
+		}
+		if got := server.withToken(method, MCPPath, created.Token).Code; got != http.StatusMethodNotAllowed {
+			t.Errorf("%s /mcp = %d, want 405", method, got)
+		}
 	}
 	if got := server.withToken(http.MethodDelete, MCPPath, created.Token).Code; got != http.StatusMethodNotAllowed {
 		t.Errorf("DELETE /mcp = %d, want 405", got)

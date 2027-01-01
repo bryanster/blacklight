@@ -56,9 +56,11 @@ type Caller struct {
 	Authorization string
 	UserID        string
 	Scopes        []authz.TokenScope
-	IP            string
-	UserAgent     string
-	RequestID     string
+	// EngagementBound is whether the token reaches one engagement only.
+	EngagementBound bool
+	IP              string
+	UserAgent       string
+	RequestID       string
 }
 
 const callerExtra = "blacklight.caller"
@@ -74,11 +76,12 @@ func New(opts Options, identify func(*http.Request) (Caller, bool)) (http.Handle
 		return nil, err
 	}
 
+	log := slog.New(warnings{opts.Log.Handler()})
 	server := mcp.NewServer(
 		&mcp.Implementation{Name: "blacklight", Title: "Blacklight", Version: opts.Version},
 		&mcp.ServerOptions{
 			Instructions: instructions,
-			Logger:       opts.Log,
+			Logger:       log,
 			Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}},
 			// The tool list depends on the token, so no shared cache may hold it.
 			SetCacheable: func(_ context.Context, _ mcp.Request, c *mcp.Cacheable) { c.CacheScope = "private" },
@@ -99,7 +102,7 @@ func New(opts Options, identify func(*http.Request) (Caller, bool)) (http.Handle
 		&mcp.StreamableHTTPOptions{
 			Stateless:                    true,
 			JSONResponse:                 true,
-			Logger:                       opts.Log,
+			Logger:                       log,
 			MaxRequestBodyBytes:          maxRequestBytes,
 			PropagateRequestCancellation: true,
 			// The check refuses a loopback connection with a public Host, which
@@ -135,9 +138,10 @@ func callerOf(req mcp.Request) (Caller, bool) {
 	return caller, ok
 }
 
-// listOnlyUsable leaves out of tools/list what the token's scopes rule out. It
-// is a courtesy to the model, which would otherwise read definitions of, and
-// try, tools that can only answer 403. Calling one anyway is refused by the API.
+// listOnlyUsable leaves out of tools/list what the token's scopes, or its being
+// bound to one engagement, rule out. It is a courtesy to the model, which would
+// otherwise read definitions of, and try, tools that can only answer 403. Calling
+// one anyway is refused by the API.
 func listOnlyUsable(tools map[string]*tool) mcp.Middleware {
 	return func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
@@ -153,7 +157,7 @@ func listOnlyUsable(tools map[string]*tool) mcp.Middleware {
 			usable := make([]*mcp.Tool, 0, len(list.Tools))
 			for _, definition := range list.Tools {
 				t := tools[definition.Name]
-				if t != nil && (t.scope == "" || slices.Contains(caller.Scopes, t.scope)) {
+				if t != nil && t.usableBy(caller) {
 					usable = append(usable, definition)
 				}
 			}
@@ -161,6 +165,32 @@ func listOnlyUsable(tools map[string]*tool) mcp.Middleware {
 			return list, nil
 		}
 	}
+}
+
+// usableBy reports whether the token's own limits leave this tool any chance of
+// succeeding. An operation with no scope requires only a caller.
+func (t *tool) usableBy(caller Caller) bool {
+	if t.scope == "" {
+		return true
+	}
+	return slices.Contains(caller.Scopes, t.scope) && (t.engagementScoped || !caller.EngagementBound)
+}
+
+// warnings passes on what the SDK reports at warn and above. Below that it
+// narrates the life of a session, which for a stateless server is several lines
+// per request, none of them carrying a request ID.
+type warnings struct{ slog.Handler }
+
+func (h warnings) Enabled(ctx context.Context, level slog.Level) bool {
+	return level >= slog.LevelWarn && h.Handler.Enabled(ctx, level)
+}
+
+func (h warnings) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return warnings{h.Handler.WithAttrs(attrs)}
+}
+
+func (h warnings) WithGroup(name string) slog.Handler {
+	return warnings{h.Handler.WithGroup(name)}
 }
 
 // call performs one tool call as an API request. A refusal by the API is a

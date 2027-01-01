@@ -308,11 +308,15 @@ func newServer(deps Deps, doc *openapi3.T, extraRoutes func(chi.Router)) (http.H
 	)
 	mcpRouter.Method(http.MethodPost, MCPPath, mcpHandler)
 	// Answered 405, which is how a client learns there is no stream to open.
-	// Without this line the SPA's catch-all would answer it with a page.
+	// Without these lines the SPA's catch-all would answer with a page: it takes
+	// GET and HEAD, and chi prefers a wildcard with the method to an exact path
+	// without it.
 	mcpRouter.Method(http.MethodGet, MCPPath, mcpHandler)
+	mcpRouter.Method(http.MethodHead, MCPPath, mcpHandler)
 	// An MCP client that is refused looks here for an authorization server. There
 	// is none, and the SPA's catch-all would answer 200 and a page of HTML.
 	router.Get("/.well-known/*", notFound)
+	router.Head("/.well-known/*", notFound)
 
 	// After the mount: chi matches the more specific pattern, so /api/v1/… goes
 	// to the router above and never to the catch-all, but registering the

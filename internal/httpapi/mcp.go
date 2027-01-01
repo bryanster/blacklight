@@ -41,11 +41,12 @@ func mcpCaller(r *http.Request) (mcpserver.Caller, bool) {
 		return mcpserver.Caller{}, false
 	}
 	return mcpserver.Caller{
-		Authorization: r.Header.Get("Authorization"),
-		UserID:        subject.UserID,
-		Scopes:        subject.TokenScopes,
-		IP:            ClientIP(ctx),
-		UserAgent:     r.UserAgent(),
-		RequestID:     middleware.GetReqID(ctx),
+		Authorization:   r.Header.Get("Authorization"),
+		UserID:          subject.UserID,
+		Scopes:          subject.TokenScopes,
+		EngagementBound: subject.TokenEngagementID != "",
+		IP:              ClientIP(ctx),
+		UserAgent:       r.UserAgent(),
+		RequestID:       middleware.GetReqID(ctx),
 	}, true
 }
