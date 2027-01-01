@@ -1,7 +1,8 @@
 # Service tokens
 
 A service token is how a script, a pipeline or another system talks to Blacklight. The REST API is
-the only supported integration surface, and these are the credentials for it.
+the supported integration surface, [MCP](mcp.md) is a way of calling it, and these are the
+credentials for both.
 
 This file is the operator's and integrator's half. The design decisions behind it are in
 [`internal/authn/servicetoken`](../internal/authn/servicetoken/doc.go); what a token is *permitted*
@@ -88,6 +89,8 @@ nothing attaches a bearer token for you.
 
 The `401`/`403` split is worth building against: `401` means "this credential is dead", `403` means
 "this credential is alive and this is not for it".
+
+An AI assistant uses the same header on `/mcp` — see [`docs/mcp.md`](mcp.md).
 
 ## Scopes
 

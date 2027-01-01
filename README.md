@@ -57,6 +57,8 @@ which is the better option for anything with a lifecycle.
 - **Evidence on disk.** Content-addressed blob store; back it up with the database.
 - **Full OpenAPI API.** Spec-first, strict-mode server, typed TypeScript client. External automation
   authenticates with scoped, expiring service tokens.
+- **MCP server.** AI assistants can work in an engagement at `/mcp`, with a service token and the
+  same authorization as the API — [`docs/mcp.md`](docs/mcp.md).
 - **Client SDKs for four languages.** Go, TypeScript/JavaScript, Python and Rust, all generated from
   the same document as the server and regenerated on every change — [`sdk/`](sdk/).
 - **Authentication.** Local accounts with Argon2id passwords and admin-enforceable TOTP. OIDC and
@@ -77,6 +79,7 @@ which is the better option for anything with a lifecycle.
 | Use the API | [`docs/api.md`](docs/api.md) |
 | Use a client SDK (Go, TS, Python, Rust) | [`docs/sdk.md`](docs/sdk.md) · [`sdk/`](sdk/) |
 | Manage service tokens | [`docs/api-tokens.md`](docs/api-tokens.md) |
+| Connect an AI assistant (MCP) | [`docs/mcp.md`](docs/mcp.md) |
 | Use the admin CLI | [`docs/cli.md`](docs/cli.md) |
 | Understand authorization | [`docs/authz.md`](docs/authz.md) |
 | Run content sync / work with ATT&CK | [`docs/content-attack.md`](docs/content-attack.md) |
