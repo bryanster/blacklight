@@ -30,6 +30,10 @@ In order, outermost first:
 Only 7 to 13 are mounted on the API router (under `/api/v1`); the rest apply to everything, so a 404
 for an unknown path is still logged, still carries a request ID and still has the security headers.
 
+`/mcp` ([`docs/mcp.md`](mcp.md)) sits outside that router. It has steps 8 and 9 of its own, then
+refuses anything that is not a service token — which is why it needs no CSRF check — and turns each
+tool call into a request that goes through the whole chain from step 1.
+
 **The recoverer is inside the logger**, which is the reverse of what `M0B-006` proposed. The logger
 records the status when the handler beneath it returns; with the recoverer outside, the line would
 be written while the panic is still unwinding and every panic would appear in the access log as a

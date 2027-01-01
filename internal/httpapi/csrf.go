@@ -38,6 +38,11 @@ var csrfSafeMethods = []string{http.MethodGet, http.MethodHead, http.MethodOptio
 // mutating route is neither enforced nor listed here — so a new endpoint cannot
 // join this list without somebody typing its reason.
 var csrfExemptRoutes = map[string]string{
+	// Not behind this check because it is not on the API router, and in no need
+	// of it: requireServiceToken refuses a request that authenticated by cookie,
+	// so there is no authority here that a browser attaches on its own.
+	"POST " + MCPPath: "takes a service token only; a session cookie is refused",
+
 	// There is no session to protect yet: the caller is presenting a password,
 	// not spending authority a browser attached for them. A request that
 	// happens to carry a stale session cookie is exempt too, because the check

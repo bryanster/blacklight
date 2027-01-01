@@ -674,6 +674,11 @@ var csrfCoverage = map[string]struct {
 		body:   `{"password":"test"}`,
 		exempt: true,
 	},
+	// The MCP endpoint refuses a session cookie outright; see csrfExemptRoutes.
+	"POST " + MCPPath: {
+		body:   initializeMessage,
+		exempt: true,
+	},
 	// Guest registration (M6-012): no session exists yet.
 	"POST " + BasePath + "/auth/guest-register": {
 		body:   `{"email":"walked@example.com","password":"` + testPassword + `"}`,

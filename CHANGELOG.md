@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **MCP server.** `/mcp` serves the Model Context Protocol over Streamable HTTP,
+  so an AI assistant can read and work in an engagement. Tools are generated from
+  `api/openapi.yaml` and every call passes through the full API chain. It accepts
+  service tokens only; deletes, reveals, membership, publishing and administration
+  are not offered. See [`docs/mcp.md`](docs/mcp.md).
+
+### Changed
+
+- Unknown paths under `/.well-known/` now answer 404 instead of the web app's page.
+
 ## [1.0.5] — 2026-12-29
 
 ### Added

@@ -40,6 +40,7 @@ import (
 	"github.com/bryanster/blacklight/internal/evidence"
 	"github.com/bryanster/blacklight/internal/httpapi/apierr"
 	"github.com/bryanster/blacklight/internal/httpapi/gen"
+	"github.com/bryanster/blacklight/internal/mcpserver"
 	"github.com/bryanster/blacklight/internal/report"
 	"github.com/bryanster/blacklight/internal/report/blocks"
 	pdfreport "github.com/bryanster/blacklight/internal/report/pdf"
@@ -51,6 +52,7 @@ import (
 	"github.com/bryanster/blacklight/internal/store/identity"
 	storereport "github.com/bryanster/blacklight/internal/store/report"
 	"github.com/bryanster/blacklight/internal/store/settings"
+	"github.com/bryanster/blacklight/internal/version"
 )
 
 // BasePath is where the generated routes are mounted. It is the one server
@@ -284,6 +286,37 @@ func newServer(deps Deps, doc *openapi3.T, extraRoutes func(chi.Router)) (http.H
 		extraRoutes(apiRouter)
 	}
 	router.Mount(BasePath, apiRouter)
+
+	// The MCP endpoint is given the whole router, so a tool call goes through
+	// every step above exactly as the same request sent over the network would.
+	// The steps repeated in front of it are the ones that establish whether the
+	// caller holds a service token at all, which listing the tools requires too.
+	mcpHandler, err := mcpserver.New(mcpserver.Options{
+		Doc:      doc,
+		BasePath: BasePath,
+		API:      router,
+		Version:  version.Get().Version,
+		Log:      log,
+	}, mcpCaller)
+	if err != nil {
+		return nil, err
+	}
+	mcpRouter := router.With(
+		throttleCredentials(limiter, credentialAccounts(auth), activityLog, responder, log),
+		authenticate(auth, responder, log),
+		requireServiceToken(responder),
+	)
+	mcpRouter.Method(http.MethodPost, MCPPath, mcpHandler)
+	// Answered 405, which is how a client learns there is no stream to open.
+	// Without these lines the SPA's catch-all would answer with a page: it takes
+	// GET and HEAD, and chi prefers a wildcard with the method to an exact path
+	// without it.
+	mcpRouter.Method(http.MethodGet, MCPPath, mcpHandler)
+	mcpRouter.Method(http.MethodHead, MCPPath, mcpHandler)
+	// An MCP client that is refused looks here for an authorization server. There
+	// is none, and the SPA's catch-all would answer 200 and a page of HTML.
+	router.Get("/.well-known/*", notFound)
+	router.Head("/.well-known/*", notFound)
 
 	// After the mount: chi matches the more specific pattern, so /api/v1/… goes
 	// to the router above and never to the catch-all, but registering the
