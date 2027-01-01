@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.6] — 2027-01-01
+
 ### Added
 
 - **MCP server.** `/mcp` serves the Model Context Protocol over Streamable HTTP,
@@ -18,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Unknown paths under `/.well-known/` now answer 404 instead of the web app's page.
+
+### Security
+
+- **`minimatch` `11.0.31` in the web and e2e npm trees**, past an advisory for a
+  denial of service when compiling a crafted glob pattern (medium). It is a
+  development dependency only, used by the linters, and is not part of the
+  released image.
 
 ## [1.0.5] — 2026-12-29
 
@@ -506,6 +515,7 @@ older binary.
 - **Static asset directory.** The binary is the whole application; nothing is
   served from disk.
 
+[1.0.6]: https://github.com/bryanster/blacklight/releases/tag/v1.0.6
 [1.0.5]: https://github.com/bryanster/blacklight/releases/tag/v1.0.5
 [1.0.4]: https://github.com/bryanster/blacklight/releases/tag/v1.0.4
 [1.0.3]: https://github.com/bryanster/blacklight/releases/tag/v1.0.3
