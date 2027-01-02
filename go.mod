@@ -18,7 +18,7 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/oapi-codegen/nullable v1.2.0
 	github.com/oapi-codegen/oapi-codegen/v2 v2.9.0
-	github.com/oapi-codegen/runtime v1.10.0
+	github.com/oapi-codegen/runtime v1.10.1
 	github.com/pquerna/otp v1.5.0
 	github.com/russellhaering/goxmldsig v1.6.1
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
