@@ -31,7 +31,6 @@ updates:
     rebase-strategy: "auto"
     labels:
       - "dependencies"
-      - "go"
 
   # web/, not the repository root: package.json lives with the SPA.
   - package-ecosystem: "npm"
@@ -51,6 +50,13 @@ updates:
         dependency-type: "production"
         patterns:
           - "*"
+    ignore:
+      # typescript-eslint currently peer-depends on typescript >=4.8.4 <6.1.0,
+      # so TypeScript 6.1+ and 7.x fail `npm ci`. Remove this once
+      # typescript-eslint supports TypeScript 7.
+      - dependency-name: "typescript"
+        versions:
+          - ">=6.1.0"
     commit-message:
       prefix: "chore"
     pull-request-branch-name:
@@ -75,6 +81,13 @@ updates:
       e2e-dependencies:
         patterns:
           - "*"
+    ignore:
+      # typescript-eslint currently peer-depends on typescript >=4.8.4 <6.1.0,
+      # so TypeScript 6.1+ and 7.x fail `npm ci`. Remove this once
+      # typescript-eslint supports TypeScript 7.
+      - dependency-name: "typescript"
+        versions:
+          - ">=6.1.0"
     commit-message:
       prefix: "chore"
     pull-request-branch-name:
@@ -107,7 +120,6 @@ updates:
     rebase-strategy: "auto"
     labels:
       - "dependencies"
-      - "terraform"
 
   # The base images in deploy/Dockerfile, which are pinned by digest so that
   # this can see them (the comment above their FROM lines explains why).
@@ -158,4 +170,3 @@ updates:
     rebase-strategy: "auto"
     labels:
       - "dependencies"
-      - "ci"
