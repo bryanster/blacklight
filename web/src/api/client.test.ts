@@ -1,4 +1,4 @@
-import { HttpResponse } from 'msw'
+import { HttpResponse } from 'msw/http'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {

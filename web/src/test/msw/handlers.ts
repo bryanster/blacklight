@@ -1,4 +1,4 @@
-import { http, HttpResponse, type HttpResponseResolver } from 'msw'
+import { http, HttpResponse, type HttpResponseResolver } from 'msw/http'
 
 import { apiUrl } from '@/api/client'
 import { PROBLEM_MEDIA_TYPE, type Problem, REQUEST_ID_HEADER } from '@/api/errors'

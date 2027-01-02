@@ -1,5 +1,5 @@
 import { renderHook, waitFor } from '@testing-library/react'
-import { HttpResponse } from 'msw'
+import { HttpResponse } from 'msw/http'
 import { describe, expect, it } from 'vitest'
 
 import { type ApiError, isApiError } from '@/api/errors'
