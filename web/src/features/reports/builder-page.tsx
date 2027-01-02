@@ -62,7 +62,6 @@ import {
   usePutReportBlocks,
   useReport,
   useTemplates,
-  type Report,
   type ReportBlockInput,
   type ReportVersion,
 } from './queries'
@@ -286,7 +285,7 @@ export function BuilderPage(): ReactNode {
             the width this page gets squeezes the block editors to a sliver.
             The inline palette below takes over. */}
         <div className={cn('hidden w-56 shrink-0 overflow-y-auto', !showPreview && 'lg:block')}>
-          <BlockPalette existingBlocks={blocks.map((b) => b.blockId)} onAdd={handleAddBlock} />
+          <BlockPalette onAdd={handleAddBlock} />
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto">
@@ -303,7 +302,6 @@ export function BuilderPage(): ReactNode {
                   <SortableBlock
                     key={sortableIds[i]}
                     block={block}
-                    index={i}
                     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                     sortableId={sortableIds[i]!}
                     onRemove={() => {
@@ -318,10 +316,7 @@ export function BuilderPage(): ReactNode {
             </DndContext>
           )}
           <div className={cn(!showPreview && 'lg:hidden')}>
-            <MobileBlockPalette
-              existingBlocks={blocks.map((b) => b.blockId)}
-              onAdd={handleAddBlock}
-            />
+            <MobileBlockPalette onAdd={handleAddBlock} />
           </div>
         </div>
 
@@ -339,18 +334,13 @@ export function BuilderPage(): ReactNode {
       </div>
 
       <div className="flex items-center gap-2 border-t pt-3">
-        <TemplateActions engagementId={eid} reportId={rid} report={reportData} />
+        <TemplateActions engagementId={eid} reportId={rid} />
       </div>
     </div>
   )
 }
 
-function BlockPalette({
-  onAdd,
-}: {
-  existingBlocks: string[]
-  onAdd: (blockId: string) => void
-}): ReactNode {
+function BlockPalette({ onAdd }: { onAdd: (blockId: string) => void }): ReactNode {
   const catalog = getCatalog()
   return (
     <div className="rounded-lg border p-3">
@@ -377,12 +367,7 @@ function BlockPalette({
   )
 }
 
-function MobileBlockPalette({
-  onAdd,
-}: {
-  existingBlocks: string[]
-  onAdd: (blockId: string) => void
-}): ReactNode {
+function MobileBlockPalette({ onAdd }: { onAdd: (blockId: string) => void }): ReactNode {
   const catalog = getCatalog()
   return (
     <div className="rounded-lg border p-3">
@@ -414,7 +399,6 @@ function SortableBlock({
   onParamsChange,
 }: {
   block: ReportBlockInput
-  index: number
   sortableId: string
   onRemove: () => void
   onParamsChange: (params: BlockParams) => void
@@ -758,7 +742,6 @@ function TemplateActions({
 }: {
   engagementId: string
   reportId: string
-  report: Report
 }): ReactNode {
   const templates = useTemplates(engagementId)
   const applyTemplate = useApplyTemplate()

@@ -1,3 +1,8 @@
+// Wrap Request before any later import loads the API client. openapi-fetch
+// snapshots `globalThis.Request` in `createClient()`, and `handlers.ts`
+// imports that client for `apiUrl`.
+import './jsdom-blob'
+
 import '@testing-library/jest-dom/vitest'
 
 import { act, cleanup } from '@testing-library/react'
@@ -11,13 +16,13 @@ import { server } from './msw/server'
 /**
  * Every test runs against the MSW fake server (`src/test/msw/handlers.ts`).
  *
- * `onUnhandledRequest: 'error'` is the point: a request to an endpoint no
+ * `onUnhandledFrame: 'error'` is the point: a request to an endpoint no
  * handler describes fails the test rather than hanging or silently returning
  * nothing, so a component that starts calling something new cannot do it
- * unnoticed.
+ * unnoticed. MSW 3 renamed this from `onUnhandledRequest`.
  */
 beforeAll(() => {
-  server.listen({ onUnhandledRequest: 'error' })
+  server.listen({ onUnhandledFrame: 'error' })
 })
 
 afterAll(() => {

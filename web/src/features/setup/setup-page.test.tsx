@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { HttpResponse } from 'msw'
+import { HttpResponse } from 'msw/http'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
